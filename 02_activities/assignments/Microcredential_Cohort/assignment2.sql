@@ -23,8 +23,11 @@ Edit the appropriate columns -- you're making two edits -- and the NULL rows wil
 All the other rows will remain the same. */
 --QUERY 1
 
-
-
+SELECT 
+product_name || ', ' || 
+COALESCE(product_size, ' ') || ' (' || 
+COALESCE(product_qty_type, 'unit') || ')' AS list_of_products
+FROM product;
 
 --END QUERY
 
@@ -41,8 +44,10 @@ HINT: One of these approaches uses ROW_NUMBER() and one uses DENSE_RANK().
 Filter the visits to dates before April 29, 2022. */
 --QUERY 2
 
-
-
+SELECT *, 
+DENSE_RANK() OVER(PARTITION BY customer_id ORDER BY market_date) as number_of_customer_visits
+FROM customer_purchases
+WHERE market_date < '2022-04-29';
 
 --END QUERY
 
@@ -53,8 +58,12 @@ only the customer’s most recent visit.
 HINT: Do not use the previous visit dates filter. */
 --QUERY 3
 
-
-
+SELECT *
+FROM (
+        SELECT *, DENSE_RANK() OVER(PARTITION BY customer_id ORDER BY market_date DESC) as number_of_customer_visits
+        FROM customer_purchases
+		)
+WHERE number_of_customer_visits = 1;
 
 --END QUERY
 
@@ -66,8 +75,10 @@ You can make this a running count by including an ORDER BY in the window functio
 Filter the visits to dates before April 29, 2022. */
 --QUERY 4
 
-
-
+SELECT *,
+COUNT() OVER(PARTITION BY customer_id, product_id) as running_count
+FROM customer_purchases
+WHERE market_date < '2022-04-29';
 
 --END QUERY
 
@@ -85,8 +96,9 @@ Remove any trailing or leading whitespaces. Don't just use a case statement for 
 Hint: you might need to use INSTR(product_name,'-') to find the hyphens. INSTR will help split the column. */
 --QUERY 5
 
-
-
+SELECT product_name,
+TRIM(SUBSTR(product_name, NULLIF(INSTR(product_name, '-'), 0)  + 1) )AS "Description"
+FROM product;
 
 --END QUERY
 
