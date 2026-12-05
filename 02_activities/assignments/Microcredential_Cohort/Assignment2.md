@@ -57,7 +57,7 @@ The store wants to keep customer addresses. Propose two architectures for the CU
 **HINT:** search type 1 vs type 2 slowly changing dimensions. 
 
 ```
-Your answer...
+Slowly Changing Dimensions (SCD) is a database design technique used to manage information that changes overtime such as customer address and employee positions. There are two types, type 1 and type 2. Type 1 overwrites old information with new information, no history retained. Type 2, creates new record when information changes. Historical information retained.
 ```
 
 ***
