@@ -106,8 +106,9 @@ FROM product;
 /* 2. Filter the query to show any product_size value that contain a number with REGEXP. */
 --QUERY 6
 
-
-
+SELECT product_size
+FROM product
+WHERE product_size REGEXP '[0-9]';
 
 --END QUERY
 
@@ -123,7 +124,17 @@ HINT: There are a possibly a few ways to do this query, but if you're struggling
 with a UNION binding them. */
 --QUERY 7
 
+CREATE TEMP TABLE total_sales AS
+SELECT market_date, SUM (quantity * cost_per_quantity) AS total_sales
+FROM customer_purchases
+GROUP BY market_date
+ORDER BY total_sales DESC;
 
+SELECT market_date, MIN(total_sales) AS total_sales, "Worst Day" AS Performance
+FROM total_sales
+UNION
+SELECT market_date, MAX(total_sales) AS total_sales, "Best Day" AS Performance
+FROM total_sales;
 
 
 --END QUERY
@@ -144,7 +155,17 @@ How many customers are there (y).
 Before your final group by you should have the product of those two queries (x*y).  */
 --QUERY 8
 
-
+SELECT vendor_name, product_name, original_price, SUM(original_price * 5)
+FROM(
+		SELECT DISTINCT vendor.vendor_name, product.product_name, vendor_inventory.original_price
+				FROM vendor_inventory
+				JOIN vendor
+						ON vendor_inventory.vendor_id=vendor.vendor_id
+				JOIN product
+						ON vendor_inventory.product_id= product.product_id
+) AS vendor_products
+CROSS JOIN customer
+GROUP BY vendor_name, product_name;
 
 
 --END QUERY
@@ -157,8 +178,10 @@ It should use all of the columns from the product table, as well as a new column
 Name the timestamp column `snapshot_timestamp`. */
 --QUERY 9
 
-
-
+CREATE TABLE product_units AS
+SELECT *, CURRENT_TIMESTAMP as snapshot_timestamp
+FROM product
+WHERE product_qty_type = 'unit';
 
 --END QUERY
 
@@ -167,7 +190,8 @@ Name the timestamp column `snapshot_timestamp`. */
 This can be any product you desire (e.g. add another record for Apple Pie). */
 --QUERY 10
 
-
+INSERT INTO product_units
+VALUES('7','Apple Pie','10"','3','unit', CURRENT_TIMESTAMP);
 
 
 --END QUERY
@@ -179,8 +203,9 @@ This can be any product you desire (e.g. add another record for Apple Pie). */
 HINT: If you don't specify a WHERE clause, you are going to have a bad time.*/
 --QUERY 11
 
-
-
+DELETE FROM product_units
+WHERE product_id=7 
+AND snapshot_timestamp = '2026-12-07 05:07:53'
 
 --END QUERY
 
@@ -203,8 +228,18 @@ Finally, make sure you have a WHERE statement to update the right row,
 When you have all of these components, you can run the update statement. */
 --QUERY 12
 
+ALTER TABLE product_units
+ADD current_quantity INT;
 
-
+UPDATE product_units
+SET current_quantity=COALESCE(
+		(
+			SELECT quantity
+			FROM vendor_inventory
+			WHERE vendor_inventory.product_id=product_units.product_id
+			ORDER BY market_date DESC
+			LIMIT 1
+			),0);
 
 --END QUERY
 
